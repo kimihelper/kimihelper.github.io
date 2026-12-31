@@ -79,7 +79,7 @@
 .empty-location p { margin: 8px 0 0; color: #f4eee6; font-size: 14px; }
 .empty-upload { position: absolute; left: 24px; right: 24px; bottom: 26px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .upload-orbit { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid rgba(238,213,187,.7); border-radius: 50%; color: var(--peach); margin-bottom: 12px; }
-.empty-upload h3 { margin: 0; font-family: "Noto Serif TC", "Songti TC", serif; font-size: 22px; font-weight: 600; }
+.empty-upload h3 { margin: 0; font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif; font-size: 22px; font-weight: 600; }
 .empty-upload > p { margin: 3px 0 15px; color: #d2d0ca; font-size: 13px; }
 .empty-upload small { color: #aaa9a2; font-size: 11px; margin-top: 12px; }
 .empty-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 18px; }
