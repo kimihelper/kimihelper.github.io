@@ -92,7 +92,7 @@ root.innerHTML = `
         <section class="control-section light-section">
           <div class="section-heading"><span>03</span><h2>融入現場光線</h2><small>滑桿</small></div>
           <label class="setting-slider"><span><strong>人物大小</strong><output data-output="scale"></output></span><input data-setting="scale" type="range" min="60" max="140" /></label>
-          <label class="setting-slider"><span><strong>水平位置</strong><output data-output="positionX"></output></span><input data-setting="positionX" type="range" min="20" max="80" /></label>
+          <label class="setting-slider"><span><strong>水平微調</strong><output data-output="positionX"></output></span><input data-setting="positionX" type="range" min="20" max="80" /></label>
           <label class="setting-slider"><span><strong>主體亮度</strong><output data-output="light"></output></span><input data-setting="light" type="range" min="-30" max="30" /></label>
           <label class="setting-slider"><span><strong>色溫</strong><output data-output="warmth"></output></span><input data-setting="warmth" type="range" min="-30" max="30" /><small><i>冷</i><i>暖</i></small></label>
         </section>
@@ -190,7 +190,7 @@ function renderDestinations() {
 function renderSettings() {
   const ranges = {
     scale: { min: 60, max: 140, unit: `${state.settings.scale}%`, disabled: state.status === 'segmenting' },
-    positionX: { min: 20, max: 80, unit: `${state.settings.positionX}%`, disabled: state.status === 'segmenting' },
+    positionX: { min: 20, max: 80, unit: state.settings.positionX === 50 ? '原位' : state.settings.positionX > 50 ? `右移 ${state.settings.positionX - 50}` : `左移 ${50 - state.settings.positionX}`, disabled: state.status === 'segmenting' },
     light: { min: -30, max: 30, unit: state.settings.light > 0 ? `+${state.settings.light}` : String(state.settings.light), disabled: state.status === 'segmenting' },
     warmth: { min: -30, max: 30, unit: state.settings.warmth > 0 ? `+${state.settings.warmth}` : String(state.settings.warmth), disabled: busy() },
   }
@@ -377,7 +377,7 @@ function openGuide() {
         <ol class="guide-list">
           <li><span>01</span><div><strong>選一張主體清晰的照片</strong><p>半身或全身照效果最好；避免主體過小、背光或與背景顏色太接近。</p></div></li>
           <li><span>02</span><div><strong>選擇想去的旅遊景點</strong><p>六個目的地都有專屬光色設定。首次去背需下載模型，請保持網絡連線。</p></div></li>
-          <li><span>03</span><div><strong>微調並下載</strong><p>調整人物大小、水平位置、亮度與色溫，拖曳照片上的分界線即可比較前後。</p></div></li>
+          <li><span>03</span><div><strong>微調並下載</strong><p>人物維持原圖位置，可微調水平、大小、亮度與色溫，拖曳照片上的分界線即可比較前後。</p></div></li>
         </ol>
         <div class="privacy-note"><p><strong>相片私隱</strong>去背、調光及合成全部在你的裝置完成，原圖與成果不會上傳或保存。</p></div>
       </section>
