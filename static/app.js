@@ -1,5 +1,5 @@
-import { DESTINATIONS } from '/static/destinations.js'
-import { loadSamplePhoto, prepareImage } from '/static/image.js'
+import { DESTINATIONS, TIME_SLOTS } from '/static/destinations.js'
+import { analyzeDaytime, loadSamplePhoto, prepareImage } from '/static/image.js'
 import { composeTravelPhoto } from '/static/composition.js'
 
 const DEFAULT_SETTINGS = { scale: 85, positionX: 50, light: 0, warmth: 0 }
@@ -11,6 +11,8 @@ const state = {
   foregroundUrl: null,
   resultUrl: null,
   destinationId: 'paris',
+  timeChoice: 'auto',
+  detectedTime: null,
   settings: { ...DEFAULT_SETTINGS },
   status: 'idle',
   progress: 0,
@@ -27,6 +29,9 @@ let adjustTimer = null
 let noticeTimer = null
 
 const destination = () => DESTINATIONS.find((item) => item.id === state.destinationId)
+const slotLabel = (id) => TIME_SLOTS.find((slot) => slot.id === id)?.label || ''
+const activeTime = () => (state.timeChoice === 'auto' ? state.detectedTime || 'day' : state.timeChoice)
+const activeVariant = () => destination().variants[activeTime()] || destination().variants.day
 const busy = () => state.status === 'segmenting' || state.status === 'composing'
 const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;',
@@ -77,11 +82,16 @@ root.innerHTML = `
           <div id="upload-content"></div>
         </section>
         <section class="control-section destination-section">
-          <div class="section-heading"><span>02</span><h2>選擇下一站</h2><small>${DESTINATIONS.length} 個精選景點</small></div>
+          <div class="section-heading"><span>02</span><h2>選擇下一站</h2><small>${DESTINATIONS.length} 個精選景點 × 三種時段</small></div>
+          <div class="time-switch" role="group" aria-label="景點時段">
+            <button data-time="auto" aria-pressed="true">自動</button>
+            ${TIME_SLOTS.map((slot) => `<button data-time="${slot.id}" aria-pressed="false">${slot.label}</button>`).join('')}
+          </div>
+          <p class="time-hint" id="time-hint"></p>
           <div class="destination-grid">
             ${DESTINATIONS.map((item) => `
               <button class="destination-card" data-destination="${item.id}" aria-pressed="false">
-                <img src="${item.thumbnail}" alt="" loading="lazy" />
+                <img src="${item.variants.day.thumbnail}" alt="" loading="lazy" />
                 <span class="destination-overlay"></span>
                 <span class="destination-copy"><strong>${item.city}</strong><small>${item.name}</small></span>
                 <span class="selected-check" style="display:none">✓</span>
@@ -120,6 +130,7 @@ const elements = {
 
 function renderPreview() {
   const current = destination()
+  const variant = activeVariant()
   const activeMode = state.mode === 'result' && !state.resultUrl ? 'original' : state.mode
   document.querySelectorAll('[data-mode]').forEach((button) => {
     const mode = button.dataset.mode
@@ -130,7 +141,7 @@ function renderPreview() {
   let content = ''
   if (!state.originalUrl) {
     content += `
-      <img class="empty-destination" src="${current.image}" alt="${current.city}${current.name}" />
+      <img class="empty-destination" src="${variant.image}" alt="${current.city}${current.name}" />
       <div class="empty-shade"></div>
       <div class="empty-location"><span>${current.country} · ${current.region}</span><h2>${current.city}</h2><p>${current.description}</p></div>
       <div class="empty-upload"><span class="upload-orbit" aria-hidden="true">↑</span>
@@ -176,14 +187,34 @@ function renderUpload() {
 
 function renderDestinations() {
   const current = destination()
+  const time = activeTime()
+  const variant = current.variants[time] || current.variants.day
   document.querySelectorAll('[data-destination]').forEach((button) => {
+    const item = DESTINATIONS.find((entry) => entry.id === button.dataset.destination)
     const selected = button.dataset.destination === state.destinationId
     button.classList.toggle('selected', selected)
     button.setAttribute('aria-pressed', String(selected))
     button.disabled = state.status === 'segmenting'
     button.querySelector('.selected-check').style.display = selected ? 'grid' : 'none'
+    const thumbnail = item ? (item.variants[time] || item.variants.day).thumbnail : ''
+    const image = button.querySelector('img')
+    if (thumbnail && image.getAttribute('src') !== thumbnail) image.src = thumbnail
   })
-  document.querySelector('#destination-light').textContent = current.lightLabel
+  document.querySelectorAll('[data-time]').forEach((button) => {
+    const active = button.dataset.time === state.timeChoice
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+    button.disabled = state.status === 'segmenting'
+    if (button.dataset.time === 'auto') {
+      button.textContent = state.detectedTime ? `自動・${slotLabel(state.detectedTime)}` : '自動'
+    }
+  })
+  document.querySelector('#time-hint').textContent = state.timeChoice === 'auto'
+    ? state.detectedTime
+      ? `已按原圖光線匹配${slotLabel(state.detectedTime)}景點照，可手動切換`
+      : '上傳照片後，會按原圖光線自動匹配時段'
+    : `全部景點已切換至${slotLabel(state.timeChoice)}時段`
+  document.querySelector('#destination-light').textContent = `${variant.lightLabel}・${slotLabel(time)}`
   document.querySelector('#destination-description').textContent = current.description
 }
 
@@ -256,7 +287,9 @@ async function compose(blob, nextDestination = state.destinationId, nextSettings
   try {
     const nextDestinationData = DESTINATIONS.find((item) => item.id === nextDestination)
     if (!nextDestinationData) throw new Error('找不到所選景點，請重新選擇。')
-    const result = await composeTravelPhoto(blob, nextDestinationData, nextSettings, controller.signal)
+    const time = activeTime()
+    const variantData = nextDestinationData.variants[time] || nextDestinationData.variants.day
+    const result = await composeTravelPhoto(blob, { ...nextDestinationData, ...variantData }, nextSettings, controller.signal)
     if (currentOperation !== operation) return
     setObjectUrl('resultUrl', URL.createObjectURL(result))
     state.progress = 100
@@ -264,7 +297,7 @@ async function compose(blob, nextDestination = state.destinationId, nextSettings
     state.statusText = ''
     state.mode = 'result'
     update()
-    showNotice(`已完成${nextDestinationData.city}旅遊照`)
+    showNotice(`已完成${nextDestinationData.city}旅遊照（${slotLabel(time)}）`)
   } catch (reason) {
     if (reason instanceof DOMException && reason.name === 'AbortError') return
     if (currentOperation !== operation) return
@@ -326,7 +359,14 @@ async function acceptFile(file) {
     state.status = 'idle'
     state.progress = 0
     state.mode = 'result'
+    try {
+      const analysis = await analyzeDaytime(prepared)
+      state.detectedTime = analysis.time
+    } catch {
+      state.detectedTime = 'day'
+    }
     update()
+    if (state.timeChoice === 'auto') showNotice(`原圖偏向${slotLabel(state.detectedTime)}光線，已自動匹配景點照`)
   } catch (reason) {
     state.error = reason instanceof Error ? reason.message : '照片讀取失敗。'
     update()
@@ -345,11 +385,21 @@ function reset() {
   state.status = 'idle'
   state.progress = 0
   state.settings = { ...DEFAULT_SETTINGS }
+  state.timeChoice = 'auto'
+  state.detectedTime = null
   state.error = ''
   state.notice = ''
   state.mode = 'result'
   elements.input.value = ''
   update()
+}
+
+function chooseTime(time) {
+  if (time !== 'auto' && !TIME_SLOTS.some((slot) => slot.id === time)) return
+  if (state.timeChoice === time) return
+  state.timeChoice = time
+  update()
+  if (state.foregroundBlob && state.resultUrl) void compose(state.foregroundBlob, state.destinationId, state.settings)
 }
 
 function chooseDestination(id) {
@@ -376,7 +426,7 @@ function openGuide() {
         <header><h2 id="guide-title">三個步驟，抵達下一站</h2><p>讓人物與風景分享同一束光。</p></header>
         <ol class="guide-list">
           <li><span>01</span><div><strong>選一張主體清晰的照片</strong><p>半身或全身照效果最好；避免主體過小、背光或與背景顏色太接近。</p></div></li>
-          <li><span>02</span><div><strong>選擇想去的旅遊景點</strong><p>六個目的地都有專屬光色設定。首次去背需下載模型，請保持網絡連線。</p></div></li>
+          <li><span>02</span><div><strong>選擇想去的旅遊景點</strong><p>十二個目的地各有日間、黃昏、夜晚三張照片；上傳後會按原圖光線自動匹配時段，也可手動切換。首次去背需下載模型，請保持網絡連線。</p></div></li>
           <li><span>03</span><div><strong>微調並下載</strong><p>人物維持原圖位置，可微調水平、大小、亮度與色溫，拖曳照片上的分界線即可比較前後。</p></div></li>
         </ol>
         <div class="privacy-note"><p><strong>相片私隱</strong>去背、調光及合成全部在你的裝置完成，原圖與成果不會上傳或保存。</p></div>
@@ -400,6 +450,11 @@ root.addEventListener('click', (event) => {
   const card = event.target.closest('[data-destination]')
   if (card) {
     chooseDestination(card.dataset.destination)
+    return
+  }
+  const timeButton = event.target.closest('[data-time]')
+  if (timeButton) {
+    chooseTime(timeButton.dataset.time)
     return
   }
   const control = event.target.closest('[data-action]')
