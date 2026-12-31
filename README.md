@@ -16,8 +16,9 @@
 
 GitHub Pages 直接托管倉庫根目錄的 `index.html`、`static/`、`manifest.webmanifest` 及 `sw.js`，**不需要 GitHub Actions 或建置步驟**。
 
-- React、JSX 轉換、IMG.LY 及 ONNX Runtime 由公開 CDN 載入。
-- 景點與範例照片來自 Unsplash；背景合成使用 images.weserv.nl 的圖片轉換路徑，並保留 Unsplash 重試備援。
+- 公開首頁使用原生 JavaScript（`static/app.js`），啟動時不需要 React、Babel 或 esm.sh；外部 React／Babel CDN 受阻不會造成空白頁。
+- 只有開始去背時，才由公開 CDN 載入 IMG.LY 及 ONNX Runtime。
+- 景點與範例照片來自 Unsplash；背景合成使用 images.weserv.nl 的圖片轉換路徑，並保留 Unsplash 重試備援。景點圖片無法載入時，介面與文字仍可使用。
 - Service Worker 對同網域檔案使用 network-first，對模型及景點圖片使用快取；更新時只清理舊的 ROAMO 快取，不清除模型快取。
 - 不需要照片合成 API、資料庫或伺服器端程式，也不會把使用者照片傳給上述圖片 CDN。
 
