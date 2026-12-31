@@ -1,4 +1,4 @@
-const CACHE = 'roamo-static-v3'
+const CACHE = 'roamo-static-v4'
 const CORE = ['/', '/static/styles.css', '/static/main.jsx', '/static/destinations.js', '/static/image.js', '/static/composition.js', '/icon.svg', '/manifest.webmanifest']
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()))
@@ -24,7 +24,7 @@ self.addEventListener('fetch', (event) => {
     }).catch(() => caches.match(request)))
     return
   }
-  if (url.hostname === 'staticimgly.com' || url.hostname === 'images.unsplash.com') {
+  if (['staticimgly.com', 'images.unsplash.com', 'images.weserv.nl'].includes(url.hostname)) {
     event.respondWith(caches.match(request).then((cached) => cached || fetch(request).then((response) => {
       if (response.ok || response.type === 'opaque') {
         const copy = response.clone()

@@ -4,12 +4,27 @@ const HEIGHT = 1800
 function throwIfAborted(signal) {
   if (signal?.aborted) throw new DOMException('合成已取消', 'AbortError')
 }
+async function fetchRemoteImage(source) {
+  const proxy = `https://images.weserv.nl/?url=${encodeURIComponent(source)}&output=webp`
+  const retry = new URL(source)
+  retry.searchParams.set('retry', '1')
+  const candidates = [proxy, source, retry.toString()]
+  for (let index = 0; index < candidates.length; index += 1) {
+    try {
+      const response = await fetch(candidates[index], { cache: index === 2 ? 'no-store' : 'default' })
+      if (!response.ok) throw new Error(`景點圖片回應 ${response.status}`)
+      return await response.blob()
+    } catch (error) {
+      if (index === candidates.length - 1) throw new Error('景點圖片載入失敗，請再試一次。')
+      await new Promise((resolve) => setTimeout(resolve, 300))
+    }
+  }
+  throw new Error('景點圖片載入失敗，請再試一次。')
+}
 async function loadImage(source) {
   let objectUrl = null
   if (source.startsWith('https://')) {
-    const response = await fetch(source)
-    if (!response.ok) throw new Error('景點圖片載入失敗，請再試一次。')
-    objectUrl = URL.createObjectURL(await response.blob())
+    objectUrl = URL.createObjectURL(await fetchRemoteImage(source))
     source = objectUrl
   }
   return new Promise((resolve, reject) => {
