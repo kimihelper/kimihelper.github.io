@@ -1,4 +1,4 @@
-const CACHE = 'roamo-static-v5'
+const CACHE = 'roamo-static-v6'
 const CORE = ['/', '/static/styles.css', '/static/main.jsx', '/static/destinations.js', '/static/image.js', '/static/composition.js', '/icon.svg', '/manifest.webmanifest']
 const IMAGE_HOSTS = ['images.unsplash.com', 'images.weserv.nl']
 
@@ -6,7 +6,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()))
 })
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()))
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith('roamo-static-') && key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()))
 })
 
 async function fetchDestinationImage(request) {
