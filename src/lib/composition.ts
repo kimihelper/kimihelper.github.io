@@ -6,6 +6,7 @@ const HEIGHT = 1800
 function throwIfAborted(signal?: AbortSignal) {
   if (signal?.aborted) throw new DOMException('合成已取消', 'AbortError')
 }
+
 function loadImage(source: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
@@ -15,6 +16,7 @@ function loadImage(source: string): Promise<HTMLImageElement> {
     image.src = source
   })
 }
+
 function makeCanvas(width: number, height: number) {
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.round(width))
@@ -23,6 +25,7 @@ function makeCanvas(width: number, height: number) {
   if (!context) throw new Error('此瀏覽器暫時無法合成照片。')
   return { canvas, context }
 }
+
 function trimSubject(image: HTMLImageElement) {
   const { canvas, context } = makeCanvas(image.naturalWidth, image.naturalHeight)
   context.drawImage(image, 0, 0)
@@ -31,6 +34,7 @@ function trimSubject(image: HTMLImageElement) {
   let top = canvas.height
   let right = -1
   let bottom = -1
+
   for (let y = 0; y < canvas.height; y++) {
     for (let x = 0; x < canvas.width; x++) {
       if (pixels[(y * canvas.width + x) * 4 + 3] > 6) {
@@ -41,19 +45,28 @@ function trimSubject(image: HTMLImageElement) {
       }
     }
   }
+
   if (right < left || bottom < top) throw new Error('找不到去背主體，請重新處理照片。')
   const width = right - left + 1
   const height = bottom - top + 1
   const trimmed = makeCanvas(width, height)
   trimmed.context.drawImage(canvas, left, top, width, height, 0, 0, width, height)
-  return trimmed.canvas
+  return {
+    canvas: trimmed.canvas,
+    bounds: {
+      centerX: (left + width / 2) / canvas.width,
+      centerY: (top + height / 2) / canvas.height,
+    },
+  }
 }
+
 function drawBackground(context: CanvasRenderingContext2D, image: HTMLImageElement) {
   const scale = Math.max(WIDTH / image.naturalWidth, HEIGHT / image.naturalHeight)
   const width = image.naturalWidth * scale
   const height = image.naturalHeight * scale
   context.drawImage(image, (WIDTH - width) / 2, (HEIGHT - height) / 2, width, height)
 }
+
 function colourSubject(source: HTMLCanvasElement, destination: Destination, settings: ComposeSettings) {
   const desiredHeight = HEIGHT * 0.80 * (settings.scale / 100)
   const factor = Math.min(desiredHeight / source.height, (WIDTH * 0.90) / source.width)
@@ -64,6 +77,7 @@ function colourSubject(source: HTMLCanvasElement, destination: Destination, sett
   context.filter = `brightness(${brightness}) saturate(${destination.saturation})`
   context.drawImage(source, 0, 0, width, height)
   context.filter = 'none'
+
   const warmth = destination.temperature + settings.warmth
   const imageData = context.getImageData(0, 0, width, height)
   const pixels = imageData.data
@@ -76,6 +90,7 @@ function colourSubject(source: HTMLCanvasElement, destination: Destination, sett
   context.putImageData(imageData, 0, 0)
   return canvas
 }
+
 function drawContactShadow(context: CanvasRenderingContext2D, left: number, top: number, width: number, height: number) {
   const shadowWidth = width * 0.78
   const shadowHeight = Math.max(30, height * 0.04)
@@ -95,24 +110,42 @@ function drawContactShadow(context: CanvasRenderingContext2D, left: number, top:
   context.restore()
 }
 
-export async function composeTravelPhoto(foreground: Blob, destination: Destination, settings: ComposeSettings, signal?: AbortSignal): Promise<Blob> {
+export async function composeTravelPhoto(
+  foreground: Blob,
+  destination: Destination,
+  settings: ComposeSettings,
+  signal?: AbortSignal,
+): Promise<Blob> {
   throwIfAborted(signal)
   const foregroundUrl = URL.createObjectURL(foreground)
   try {
-    const [subjectImage, backgroundImage] = await Promise.all([loadImage(foregroundUrl), loadImage(destination.image)])
+    const [subjectImage, backgroundImage] = await Promise.all([
+      loadImage(foregroundUrl),
+      loadImage(destination.image),
+    ])
     throwIfAborted(signal)
     const trimmed = trimSubject(subjectImage)
-    const subject = colourSubject(trimmed, destination, settings)
+    const subject = colourSubject(trimmed.canvas, destination, settings)
     throwIfAborted(signal)
-    const left = Math.round((WIDTH * settings.positionX) / 100 - subject.width / 2)
-    const top = Math.round(HEIGHT * 0.95 - subject.height)
+
+    // 保留主體在原圖中的相對水平與垂直位置；水平滑桿以原位置為中心微調
+    const fineTune = ((settings.positionX - 50) / 100) * WIDTH * 0.5
+    const centerX = trimmed.bounds.centerX * WIDTH + fineTune
+    const centerY = trimmed.bounds.centerY * HEIGHT
+    const left = Math.max(0, Math.min(WIDTH - subject.width, Math.round(centerX - subject.width / 2)))
+    const top = Math.max(0, Math.min(HEIGHT - subject.height, Math.round(centerY - subject.height / 2)))
     const { canvas, context } = makeCanvas(WIDTH, HEIGHT)
     drawBackground(context, backgroundImage)
     drawContactShadow(context, left, top, subject.width, subject.height)
     context.drawImage(subject, left, top)
+
     throwIfAborted(signal)
     return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('JPG 輸出失敗，請再試一次。')), 'image/jpeg', 0.92)
+      canvas.toBlob(
+        (blob) => blob ? resolve(blob) : reject(new Error('JPG 輸出失敗，請再試一次。')),
+        'image/jpeg',
+        0.92,
+      )
     })
   } finally {
     URL.revokeObjectURL(foregroundUrl)

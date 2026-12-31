@@ -62,7 +62,13 @@ function trimSubject(image) {
   const width = right - left + 1, height = bottom - top + 1
   const trimmed = makeCanvas(width, height)
   trimmed.context.drawImage(canvas, left, top, width, height, 0, 0, width, height)
-  return trimmed.canvas
+  return {
+    canvas: trimmed.canvas,
+    bounds: {
+      centerX: (left + width / 2) / canvas.width,
+      centerY: (top + height / 2) / canvas.height,
+    },
+  }
 }
 function drawBackground(context, image) {
   const scale = Math.max(WIDTH / image.naturalWidth, HEIGHT / image.naturalHeight)
@@ -112,10 +118,14 @@ export async function composeTravelPhoto(foreground, destination, settings, sign
     const [subjectImage, backgroundImage] = await Promise.all([loadImage(foregroundUrl), loadImage(destination.image)])
     throwIfAborted(signal)
     const trimmed = trimSubject(subjectImage)
-    const subject = colourSubject(trimmed, destination, settings)
+    const subject = colourSubject(trimmed.canvas, destination, settings)
     throwIfAborted(signal)
-    const left = Math.round((WIDTH * settings.positionX) / 100 - subject.width / 2)
-    const top = Math.round(HEIGHT * 0.95 - subject.height)
+    // 保留主體在原圖中的相對水平與垂直位置；水平滑桿以原位置為中心微調
+    const fineTune = ((settings.positionX - 50) / 100) * WIDTH * 0.5
+    const centerX = trimmed.bounds.centerX * WIDTH + fineTune
+    const centerY = trimmed.bounds.centerY * HEIGHT
+    const left = Math.max(0, Math.min(WIDTH - subject.width, Math.round(centerX - subject.width / 2)))
+    const top = Math.max(0, Math.min(HEIGHT - subject.height, Math.round(centerY - subject.height / 2)))
     const { canvas, context } = makeCanvas(WIDTH, HEIGHT)
     drawBackground(context, backgroundImage)
     drawContactShadow(context, left, top, subject.width, subject.height)
