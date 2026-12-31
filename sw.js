@@ -1,6 +1,6 @@
-const CACHE = 'roamo-static-v8'
+const CACHE = 'roamo-static-v10'
 const CORE = ['/', '/static/styles.css', '/static/app.js', '/static/destinations.js', '/static/image.js', '/static/composition.js', '/icon.svg', '/manifest.webmanifest']
-const IMAGE_HOSTS = ['images.unsplash.com', 'images.weserv.nl']
+const IMAGE_HOSTS = ['images.unsplash.com', 'images.weserv.nl', 'commons.wikimedia.org', 'upload.wikimedia.org', 'thumb.wikimedia.org']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()))
@@ -16,10 +16,11 @@ async function fetchDestinationImage(request) {
   const source = requestUrl.hostname === 'images.weserv.nl' ? requestUrl.searchParams.get('url') : request.url
   const candidates = [request.url]
   if (source) {
+    const absolute = source.startsWith('http://') || source.startsWith('https://') ? source : `https://${source}`
     const proxy = `https://images.weserv.nl/?url=${encodeURIComponent(source)}&output=webp`
-    const retry = new URL(source)
+    const retry = new URL(absolute)
     retry.searchParams.set('retry', '1')
-    candidates.push(proxy, source, retry.toString())
+    candidates.push(proxy, absolute, retry.toString())
   }
   const uniqueCandidates = [...new Set(candidates)]
   for (let index = 0; index < uniqueCandidates.length; index += 1) {

@@ -24,6 +24,42 @@ export async function prepareImage(file, maxSize = 1600) {
   return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
 }
 
+// 分析原圖光線，判斷拍攝時段（日間／黃昏／夜晚），全部在裝置端完成
+export async function analyzeDaytime(source) {
+  const bitmap = await createImageBitmap(source)
+  const size = 64
+  const ratio = Math.min(1, size / Math.max(bitmap.width, bitmap.height))
+  const width = Math.max(1, Math.round(bitmap.width * ratio))
+  const height = Math.max(1, Math.round(bitmap.height * ratio))
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  if (!context) {
+    bitmap.close()
+    return { time: 'day', luminance: 0.5, warmth: 0 }
+  }
+  context.drawImage(bitmap, 0, 0, width, height)
+  bitmap.close()
+  const { data } = context.getImageData(0, 0, width, height)
+  const count = data.length / 4
+  let luminanceSum = 0
+  let warmthSum = 0
+  for (let index = 0; index < data.length; index += 4) {
+    const red = data[index]
+    const green = data[index + 1]
+    const blue = data[index + 2]
+    luminanceSum += 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    warmthSum += red - blue
+  }
+  const luminance = luminanceSum / count / 255
+  const warmth = warmthSum / count / 255
+  let time = 'day'
+  if (luminance < 0.3) time = 'night'
+  else if (warmth > 0.1 && luminance < 0.6) time = 'sunset'
+  return { time, luminance, warmth }
+}
+
 export async function loadSamplePhoto() {
   const response = await fetch(SAMPLE_PHOTO_URL)
   if (!response.ok) throw new Error('範例照片暫時無法載入。')
