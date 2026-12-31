@@ -12,11 +12,10 @@
   <script type="importmap">
     {"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.min.mjs","onnxruntime-web/webgpu":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.webgpu.min.mjs"}}
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js" defer></script>
-  <script type="text/babel" data-type="module" data-presets="react" src="/static/main.jsx" defer></script>
+  <script type="module" src="/static/app.js"></script>
 </head>
 <body>
-  <div id="root"><div class="boot-message">正在準備旅刻相片工作室…</div></div>
+  <div id="root"><div class="boot-message">正在準備旅刻相片工作室…如果畫面停留在此，請重新整理。</div><noscript><p class="boot-message">請啟用 JavaScript 以使用旅刻照片合成。</p></noscript></div>
   <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))</script>
 </body>
 </html>

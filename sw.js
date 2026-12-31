@@ -1,5 +1,5 @@
-const CACHE = 'roamo-static-v6'
-const CORE = ['/', '/static/styles.css', '/static/main.jsx', '/static/destinations.js', '/static/image.js', '/static/composition.js', '/icon.svg', '/manifest.webmanifest']
+const CACHE = 'roamo-static-v7'
+const CORE = ['/', '/static/styles.css', '/static/app.js', '/static/destinations.js', '/static/image.js', '/static/composition.js', '/icon.svg', '/manifest.webmanifest']
 const IMAGE_HOSTS = ['images.unsplash.com', 'images.weserv.nl']
 
 self.addEventListener('install', (event) => {
