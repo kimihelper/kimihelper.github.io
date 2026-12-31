@@ -1,12 +1,29 @@
 # 旅刻 ROAMO
 
-純前端旅遊照片合成 App。去背、調光、合成及 JPG 輸出全部在瀏覽器完成；原圖、去背圖與成果不會上傳或保存。
+一個純前端旅遊照片合成 App。去背、光色匹配、人物配置、接觸陰影及 JPG 輸出全部在使用者的瀏覽器完成；原圖、去背圖與成果不會上傳或保存。
 
-## 使用
+公開網站：**https://kimihelper.github.io/**
 
-上傳 JPG／PNG／WebP（最大 12 MB）或使用範例照片，選擇巴黎、京都、聖托里尼、策馬特、羅馬或紐約，再調整人物大小、水平位置、亮度及色溫。成果為 1440 × 1800 JPG，支援去背主體檢視、前後比較及下載。
+## 核心流程
 
-## 開發與建置
+1. 上傳 JPG／PNG／WebP（最大 12 MB），拖放照片，或使用內建範例照片。
+2. IMG.LY ISNet 高精度模型在瀏覽器執行去背；首次會下載模型並由瀏覽器快取。
+3. 選擇巴黎、京都、聖托里尼、策馬特、羅馬或紐約。
+4. 調整人物大小、水平位置、亮度及色溫。
+5. 以 Canvas 合成 1440 × 1800 JPG，拖曳前後比較、檢視去背主體並下載成果。
+
+## 公開靜態版部署
+
+GitHub Pages 直接托管倉庫根目錄的 `index.html`、`static/`、`manifest.webmanifest` 及 `sw.js`，**不需要 GitHub Actions 或建置步驟**。
+
+- React、JSX 轉換、IMG.LY 及 ONNX Runtime 由公開 CDN 載入。
+- 景點與範例照片來自 Unsplash；背景合成使用 images.weserv.nl 的圖片轉換路徑，並保留 Unsplash 重試備援。
+- Service Worker 對同網域檔案使用 network-first，對模型及景點圖片使用快取；更新時只清理舊的 ROAMO 快取，不清除模型快取。
+- 不需要照片合成 API、資料庫或伺服器端程式，也不會把使用者照片傳給上述圖片 CDN。
+
+## Vite 原始碼開發
+
+倉庫同時保留 React／TypeScript 版本；其景點與範例素材會在建置時內嵌。
 
 ```sh
 npm install
@@ -16,8 +33,12 @@ npm run build
 npm run preview
 ```
 
-正式建置輸出至 `dist/public`，不需要照片合成 API、資料庫或伺服器端程式。GitHub Actions 會建置並部署到 GitHub Pages；首次建置會復原並保存圖片素材。
+開發伺服器使用 3000 連接埠；正式建置輸出至 `dist/public`。型別檢查排除未使用的後端與 UI 模板，實際 App 使用的 Dialog 仍會納入檢查。
 
-## 技術與授權
+## 技術
 
-React、TypeScript、Vite、Canvas、IMG.LY Background Removal、ONNX Runtime、PWA。圖片來源見 `CREDITS.md`；IMG.LY 專案標示 AGPL，商用部署前請確認授權需求。
+React、TypeScript、Vite、Canvas、IMG.LY Background Removal、ONNX Runtime、PWA、GitHub Pages。
+
+## 素材與授權
+
+景點與範例照片來自 Unsplash，來源記錄於 `CREDITS.md`。IMG.LY Background Removal 使用其專案所列 AGPL 授權；其他第三方授權見套件隨附文件。
