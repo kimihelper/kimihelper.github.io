@@ -33,7 +33,7 @@ npm run build
 npm run preview
 ```
 
-開發伺服器使用 3000 連接埠；正式建置輸出至 `dist/public`。型別檢查排除未使用的後端與 UI 模板，實際 App 使用的 Dialog 仍會納入檢查。
+開發伺服器使用 3000 連接埠；正式建置輸出至 `dist`。型別檢查排除未使用的後端與 UI 模板，實際 App 使用的 Dialog 仍會納入檢查。
 
 ## 技術
 

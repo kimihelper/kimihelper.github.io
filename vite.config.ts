@@ -21,7 +21,9 @@ export default defineConfig({
         display: 'standalone',
         background_color: '#111210',
         theme_color: '#111210',
-        icons: [{ src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
+        icons: [
+          { src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,png,webp,jpg,svg,woff2}'],
@@ -50,7 +52,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: path.resolve(__dirname, 'dist/public'),
+    outDir: path.resolve(__dirname, 'dist'),
     emptyOutDir: true,
     assetsInlineLimit: 10_000_000,
   },
