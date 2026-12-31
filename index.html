@@ -1,15 +1,22 @@
 <!doctype html>
 <html lang="zh-Hant">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#111210" />
-    <meta name="description" content="上傳照片，選擇旅遊景點，以自然去背、光色匹配與陰影合成，製作彷彿親臨現場的旅遊照。" />
-    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
-    <title>旅刻 ROAMO｜把日常，放進遠方</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111210" />
+  <meta name="description" content="上傳照片，選擇旅遊景點，以自然去背、光色匹配與陰影合成，製作彷彿親臨現場的旅遊照。" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <title>旅刻 ROAMO｜把日常，放進遠方</title>
+  <script type="importmap">
+    {"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.min.mjs","onnxruntime-web/webgpu":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.webgpu.min.mjs"}}
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js" defer></script>
+  <script type="text/babel" data-type="module" data-presets="react" src="/static/main.jsx" defer></script>
+</head>
+<body>
+  <div id="root"><div class="boot-message">正在準備旅刻相片工作室…</div></div>
+  <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))</script>
+</body>
 </html>
